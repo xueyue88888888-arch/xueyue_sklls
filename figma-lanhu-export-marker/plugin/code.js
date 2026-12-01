@@ -1,7 +1,9 @@
-// Figma → 蓝湖 图层整理与导出标记（v6.2，清单驱动）
+// Figma → 蓝湖 图层整理与导出标记（v6.3，清单驱动）
 //
 // 目标：把设计源 SVG 导入 Figma 后，一次性把「该能下载的素材」全部标上 Export，
 //       并且**同一素材的每个实例都标**，再交给蓝湖插件上传。
+//
+// v6.3 相对 v6.2：不再按「选中帧」标，一律标所有大屏帧——选错帧=上传的那帧没切图
 //
 // v6.2 相对 v6.1：诊断给每帧加「应标 X / 实标 Y → 能不能上传」的判定
 //
@@ -20,7 +22,7 @@
 //
 // 完全离线：只改当前文件图层的 exportSettings，不联网、不写本地磁盘。
 
-figma.showUI(__html__, { width: 520, height: 720, title: '图层整理与导出标记 v6.2' });
+figma.showUI(__html__, { width: 520, height: 720, title: '图层整理与导出标记 v6.3' });
 
 // ---------------------------------------------------------------- 预设清单
 // 客户大屏（61 类）作为示例；换项目时用「粘贴清单」覆盖，或点「自动推断」。
@@ -309,14 +311,9 @@ async function run(msg) {
 
   const all = roots();
   const screens = all.filter(function (r) { return classify(r) === 'screen'; });
-  const sel = [];
-  try {
-    figma.currentPage.selection.forEach(function (n) {
-      const top = n.parent && n.parent.type === 'PAGE';
-      if (top && classify(n) === 'screen') sel.push(n);
-    });
-  } catch (e) { /* ignore */ }
-  const targets = sel.length ? sel : screens;
+  // 一律标所有大屏帧：不再依赖"当前选中哪一帧"。
+  // 选错一帧就等于上传的那帧没切图（2026-12-01 实踩：蓝湖里 V1 有 94 个切图，V4 是 0）。
+  const targets = screens;
   const screen = targets[0];
   const lib = all.filter(function (r) { return classify(r) === 'lib'; })[0];
 
@@ -360,7 +357,7 @@ async function run(msg) {
 
   let cleared = 0;
   targets.forEach(function (r) { cleared += clearAll(r); });
-  log.push('· 目标帧：' + targets.map(function (t) { return t.name; }).join('、') + '（选中帧优先，未选则全部大屏稿）');
+  log.push('· 目标帧（全部大屏稿，与选中无关）：' + targets.map(function (t) { return t.name; }).join('、'));
   log.push('· 清理旧标记 ' + cleared + ' 处');
 
   let okSum = 0, totalSum = 0;

@@ -3,7 +3,7 @@
 // 用法：node plugin/sim_test.cjs <设计源.svg> [清单.csv]
 // 通过条件（任一不满足即 exit 1）：
 //   1. 未选中任何帧时，所有大屏帧都会被遍历（不能只标第一帧）
-//   2. 选中某一帧时，只标该帧，其它帧的既有标记保持 0
+//   2. 选中任意一帧时，其它帧同样被标满（上传哪一张都有切图，选错帧不再致命）
 //   3. 目标帧的标记数 == 清单能对上的实例数
 const fs = require('fs');
 const path = require('path');
@@ -91,12 +91,12 @@ async function runCase(selection) {
   const bOther = count(other);
   console.log('[选中目标帧] ' + b.summary);
   if (bTarget !== target.children.length) fails.push('选中时目标帧没标满：' + bTarget + '/' + target.children.length);
-  if (bOther !== 0) fails.push('选中时误标了其它帧：' + bOther + ' 个');
+  if (bOther !== other.children.length) fails.push('选中某帧时其它帧也应标（上传哪张都得有切图）：' + bOther);
   if (!b.ok) fails.push('返回 ok=false');
 
   if (fails.length) {
     console.error('\n失败：\n- ' + fails.join('\n- '));
     process.exit(1);
   }
-  console.log('\n通过：' + target.children.length + ' 个图层全部可标，多帧互不干扰');
+  console.log('\n通过：' + target.children.length + ' 个图层全部可标，选不选帧都标满');
 })();
