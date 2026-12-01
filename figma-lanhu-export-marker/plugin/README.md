@@ -6,7 +6,7 @@
 
 Figma 桌面版 → `Plugins → Development → Import plugin from manifest…` → 选本目录 `manifest.json`。
 
-`manifest.id` 与 v5 / v6 相同，**老用户不用重装**：重新 Import 一次本目录的 `manifest.json`，或重启 Figma 刷新插件列表即可。
+`manifest.id` 在 v6.4 换过一次（`1593081658461766241`）。**Figma 按 id 记住插件，同 id 重新导入不会刷新代码和名字**——所以换 id 是为了逼 Figma 重新注册。旧的 v6 条目可以删掉不用管。
 
 **Figma 插件菜单里显示的名字是第一次导入时缓存的标签，不会跟着 manifest 变**——别拿它判断版本。
 
