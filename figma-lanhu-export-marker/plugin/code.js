@@ -1,7 +1,9 @@
-// Figma → 蓝湖 图层整理与导出标记（v6.1，清单驱动）
+// Figma → 蓝湖 图层整理与导出标记（v6.2，清单驱动）
 //
 // 目标：把设计源 SVG 导入 Figma 后，一次性把「该能下载的素材」全部标上 Export，
 //       并且**同一素材的每个实例都标**，再交给蓝湖插件上传。
+//
+// v6.2 相对 v6.1：诊断给每帧加「应标 X / 实标 Y → 能不能上传」的判定
 //
 // v6.1 相对 v6 的改动：
 //   * 多帧：以前只标页面里第一个大屏帧（新稿排在后面就永远标不到）——
@@ -18,7 +20,7 @@
 //
 // 完全离线：只改当前文件图层的 exportSettings，不联网、不写本地磁盘。
 
-figma.showUI(__html__, { width: 520, height: 720, title: '图层整理与导出标记 v6.1' });
+figma.showUI(__html__, { width: 520, height: 720, title: '图层整理与导出标记 v6.2' });
 
 // ---------------------------------------------------------------- 预设清单
 // 客户大屏（61 类）作为示例；换项目时用「粘贴清单」覆盖，或点「自动推断」。
@@ -287,11 +289,16 @@ function diagnose() {
         (info.missing.length > 10 ? ' …' : ''));
       if (info.others.length) lines.push('      未登记但像素材：' + info.others.slice(0, 8).join('、'));
       lines.push('      子级样例：' + kids(r).slice(0, 4).map(function (c) { return c.name; }).join('、'));
+      const ready = info.total > 0 && ne >= info.total;
+      lines.push('      → 应标 ' + info.total + '，实标 ' + ne + '：' +
+        (ready ? '✅ 这一帧可以上传蓝湖' : '❌ 还没标好，选中这一帧点「整理并标记」'));
     }
   });
   lines.push('');
   lines.push('清单来源：' + SOURCE + '（' + Object.keys(MANIFEST).length + ' 类）');
   lines.push('预期：大屏稿上每个素材实例都带 1x Export；素材总板保持 0。');
+  lines.push('');
+  lines.push('上传蓝湖只看一帧：先在图层面板里选中要传的那帧 → 整理并标记 → 上面的判定要显示 ✅ → 蓝湖只传这一帧。');
   send('诊断完成，见下方日志。', true, lines);
 }
 

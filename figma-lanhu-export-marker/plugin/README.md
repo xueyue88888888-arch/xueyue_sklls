@@ -1,4 +1,4 @@
-# 图层整理与导出标记 v6.1（Figma 插件）
+# 图层整理与导出标记 v6.2（Figma 插件）
 
 配套技能：[figma-lanhu-export-marker](../SKILL.md)
 
@@ -8,7 +8,11 @@ Figma 桌面版 → `Plugins → Development → Import plugin from manifest…`
 
 `manifest.id` 与 v5 / v6 相同，**老用户不用重装**：重新 Import 一次本目录的 `manifest.json`，或重启 Figma 刷新插件列表即可。
 
-窗口标题带版本号，**不是 v6.1 就还在跑旧代码**。
+窗口标题带版本号，**不是 v6.2 就还在跑旧代码**。
+
+## v6.2 相对 v6.1 的变化
+
+诊断给每帧多打一行判定：`→ 应标 83，实标 83：✅ 这一帧可以上传蓝湖`。看到 ❌ 就别传，先把这一帧标好。
 
 ## v6.1 相对 v6 的变化
 
