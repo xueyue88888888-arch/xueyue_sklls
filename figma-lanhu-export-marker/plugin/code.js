@@ -1,7 +1,14 @@
-// Figma → 蓝湖 图层整理与导出标记（v6，清单驱动）
+// Figma → 蓝湖 图层整理与导出标记（v6.1，清单驱动）
 //
 // 目标：把设计源 SVG 导入 Figma 后，一次性把「该能下载的素材」全部标上 Export，
 //       并且**同一素材的每个实例都标**，再交给蓝湖插件上传。
+//
+// v6.1 相对 v6 的改动：
+//   * 多帧：以前只标页面里第一个大屏帧（新稿排在后面就永远标不到）——
+//     现在「选中哪一帧就标哪一帧，没选就标所有大屏帧」，且只清理目标帧的旧标记
+//   * 清单框打开时不再预填 V1 旧预设；空清单改为按命名自动推断
+//   * 自动推断跳过 chartref__（图表占位不出切图）
+//   * 结果按帧汇报（帧名 命中/总数），一眼看出标在哪
 //
 // v6 相对 v5 的改动：
 //   * 不再把素材清单写死在代码里 —— 支持三种来源（预设 / 粘贴 CSV / 按命名自动推断）
@@ -11,7 +18,7 @@
 //
 // 完全离线：只改当前文件图层的 exportSettings，不联网、不写本地磁盘。
 
-figma.showUI(__html__, { width: 520, height: 720, title: '图层整理与导出标记 v6' });
+figma.showUI(__html__, { width: 520, height: 720, title: '图层整理与导出标记 v6.1' });
 
 // ---------------------------------------------------------------- 预设清单
 // 客户大屏（61 类）作为示例；换项目时用「粘贴清单」覆盖，或点「自动推断」。
@@ -117,6 +124,7 @@ function autoManifest(root) {
     let hit = false;
     for (const p of AUTO_PREFIXES) { if (nm.indexOf(p) === 0) { hit = true; break; } }
     if (!hit) continue;
+    if (nm.indexOf('chartref__') === 0) continue;
     const base = nm.replace(/-\d+$/, '');
     map[base] = /vec|vector/i.test(base) ? 'SVG' : 'PNG';
   }
@@ -135,9 +143,8 @@ function applyManifest(mode, text, root) {
     SOURCE = 'pasted';
     return Object.keys(MANIFEST).length;
   }
-  MANIFEST = {};
-  PRESET.forEach(function (n) { MANIFEST[n] = 'PNG'; });
-  SOURCE = 'preset';
+  MANIFEST = autoManifest(root);
+  SOURCE = 'auto(清单为空)';
   return Object.keys(MANIFEST).length;
 }
 
@@ -294,7 +301,16 @@ async function run(msg) {
   try { if (figma.currentPage.loadAsync) await figma.currentPage.loadAsync(); } catch (e) { /* old */ }
 
   const all = roots();
-  const screen = all.filter(function (r) { return classify(r) === 'screen'; })[0];
+  const screens = all.filter(function (r) { return classify(r) === 'screen'; });
+  const sel = [];
+  try {
+    figma.currentPage.selection.forEach(function (n) {
+      const top = n.parent && n.parent.type === 'PAGE';
+      if (top && classify(n) === 'screen') sel.push(n);
+    });
+  } catch (e) { /* ignore */ }
+  const targets = sel.length ? sel : screens;
+  const screen = targets[0];
   const lib = all.filter(function (r) { return classify(r) === 'lib'; })[0];
 
   // 清单
@@ -336,22 +352,32 @@ async function run(msg) {
   }
 
   let cleared = 0;
-  all.forEach(function (r) { cleared += clearAll(r); });
+  targets.forEach(function (r) { cleared += clearAll(r); });
+  log.push('· 目标帧：' + targets.map(function (t) { return t.name; }).join('、') + '（选中帧优先，未选则全部大屏稿）');
   log.push('· 清理旧标记 ' + cleared + ' 处');
 
-  const info = collect(screen);
-  if (!info.total) {
+  let okSum = 0, totalSum = 0;
+  const perFrame = [];
+  targets.forEach(function (t) {
+    const info = collect(t);
+    if (!info.total) {
+      log.push('  ! ' + t.name + '：清单里没有任何图层能对上');
+      perFrame.push(t.name + ' 0/' + 0);
+      return;
+    }
+    if (info.missing.length) {
+      log.push('  ⚠ ' + t.name + ' 缺 ' + info.missing.length + ' 类：' + info.missing.slice(0, 6).join('、'));
+    }
+    const got = markAll(info, log);
+    okSum += got;
+    totalSum += info.total;
+    perFrame.push(t.name + ' ' + got + '/' + info.total);
+  });
+  if (!totalSum) {
     send('清单和大屏稿一个都对不上，未写入任何标记。', false,
-      log.concat(['点「诊断」看清单来源与图层名是否一致；或改用「自动推断」。',
-        '缺失类：' + info.missing.slice(0, 10).join('、')]));
+      log.concat(['点「诊断」看清单来源与图层名是否一致；或改用「按命名自动推断」。']));
     return;
   }
-  if (info.missing.length) {
-    log.push('⚠ 有 ' + info.missing.length + ' 类在稿子里没找到：' + info.missing.slice(0, 10).join('、'));
-    log.push('  这些不会标；如果是命名不一致，先用「导出预览」核对。');
-  }
-
-  const ok = markAll(info, log);
 
   if (msg.type === 'organize-lib' && lib) {
     let libOk = 0;
@@ -370,11 +396,11 @@ async function run(msg) {
   log.push('下一步：蓝湖插件 → Web @1X → 只上传大屏稿 → 在标注页验收');
   log.push('点「导出标记结果 CSV」留档，条数应与「导出预览」一致。');
 
-  send(ok === info.total
-    ? '完成：' + ok + '/' + info.total + ' 个实例可下载（' + Object.keys(MANIFEST).length + ' 类素材）'
-    : '标记数异常：' + ok + '/' + info.total + '，请查看日志',
-    ok === info.total, log);
-  figma.notify(ok === info.total ? '整理完成 · ' + ok + ' 个实例可下载' : '标记数异常，请看日志');
+  send(okSum === totalSum
+    ? '完成：' + perFrame.join('，') + '（' + Object.keys(MANIFEST).length + ' 类素材）'
+    : '标记数异常：' + perFrame.join('，') + '，请查看日志',
+    okSum === totalSum, log);
+  figma.notify(okSum === totalSum ? '整理完成 · ' + okSum + ' 个实例可下载' : '标记数异常，请看日志');
 }
 
 figma.ui.onmessage = function (msg) {
@@ -386,7 +412,6 @@ figma.ui.onmessage = function (msg) {
 
 function manifestInit() {
   MANIFEST = {};
-  PRESET.forEach(function (n) { MANIFEST[n] = 'PNG'; });
-  SOURCE = 'preset';
-  return manifestText();
+  SOURCE = 'empty';
+  return '';
 }

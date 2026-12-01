@@ -37,7 +37,7 @@
 </style>
 </head>
 <body>
-  <h1>图层整理与导出标记 v6</h1>
+  <h1>图层整理与导出标记 v6.1</h1>
   <div class="hint">
     把设计源 SVG 拖进画布 → <b>确认清单</b> → 诊断 → 预览 → 整理并标记 → 导出 CSV → 蓝湖上传。<br>
     <b>同一素材的每个实例都会标</b>（<code>card__mini-metric-3</code> 会归一到 <code>card__mini-metric</code>）。<br>
@@ -48,12 +48,17 @@
 
   <details id="manifest-box">
     <summary>素材清单（name,PNG  每行一条，留空则用预设）</summary>
-    <textarea id="manifest" spellcheck="false"></textarea>
+    <textarea id="manifest" spellcheck="false" placeholder="粘贴清单：每行 名字,PNG；留空则按图层命名自动推断"></textarea>
+    <div id="mcount" class="hint">当前：空 —— 将按图层命名自动推断</div>
   </details>
 
   <div class="row">
     <button id="load">载入清单</button>
     <button id="auto" class="sec">按命名自动推断</button>
+  </div>
+  <div class="row">
+    <button id="paste" class="sec">从剪贴板载入</button>
+    <button id="clear-m" class="sec">清空清单</button>
   </div>
 
   <div id="log">尚未运行。建议顺序：诊断 → 导出预览 → 整理并标记。</div>
@@ -84,6 +89,48 @@
     { type: type, mode: manifestEl.value.trim() ? 'manifest' : 'preset', manifest: manifestEl.value },
     extra || {}
   );
+
+  const mcountEl = document.getElementById('mcount');
+  const countClasses = (text) => {
+    const seen = {};
+    String(text || '').split(/\r?\n/).forEach((line) => {
+      line = line.trim();
+      if (!line || line.charAt(0) === '#') return;
+      const name = line.split(/[,\t;]/)[0].trim();
+      if (name) seen[name] = 1;
+    });
+    return Object.keys(seen).length;
+  };
+  const updateCount = () => {
+    const n = countClasses(manifestEl.value);
+    const txt = manifestEl.value;
+    const stale = txt.indexOf('card__top-metric,') >= 0 || txt.indexOf('icon__top-') >= 0;
+    mcountEl.textContent = n
+      ? ('当前清单：' + n + ' 类')
+      : '当前：空 —— 将按图层命名自动推断';
+    if (stale) {
+      mcountEl.textContent += '  ⚠ 含 card__top-metric / icon__top-* 等旧版条目，这份可能是 V1 的清单';
+      mcountEl.style.color = '#ffb454';
+    } else {
+      mcountEl.style.color = '';
+    }
+  };
+  manifestEl.addEventListener('input', updateCount);
+  document.getElementById('paste').onclick = async () => {
+    try {
+      const txt = await navigator.clipboard.readText();
+      manifestEl.value = txt || '';
+      updateCount();
+      busy('已从剪贴板载入 ' + countClasses(txt) + ' 类，点「整理并标记」即可');
+    } catch (e) {
+      busy('读剪贴板失败（' + e.message + '）：点开上面的清单框手动粘贴');
+    }
+  };
+  document.getElementById('clear-m').onclick = () => {
+    manifestEl.value = '';
+    updateCount();
+    busy('清单已清空：将按图层命名自动推断');
+  };
 
   document.getElementById('load').onclick = () => {
     busy('正在载入清单…');
@@ -128,6 +175,7 @@
     if (!msg) return;
     if (msg.type === 'init') {
       if (msg.preset && !manifestEl.value) manifestEl.value = msg.preset;
+      updateCount();
       return;
     }
     if (msg.type === 'csv') { downloadCsv(msg.text, msg.filename); return; }
