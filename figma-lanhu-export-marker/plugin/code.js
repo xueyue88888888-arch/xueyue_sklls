@@ -1,7 +1,9 @@
-// Figma → 蓝湖 图层整理与导出标记（v6.3，清单驱动）
+// Figma → 蓝湖 图层整理与导出标记（v6.4，清单驱动）
 //
 // 目标：把设计源 SVG 导入 Figma 后，一次性把「该能下载的素材」全部标上 Export，
 //       并且**同一素材的每个实例都标**，再交给蓝湖插件上传。
+//
+// v6.4 相对 v6.3：面板与日志里打出版本号（Figma 菜单名是导入时的旧标签，不可信）
 //
 // v6.3 相对 v6.2：不再按「选中帧」标，一律标所有大屏帧——选错帧=上传的那帧没切图
 //
@@ -22,7 +24,9 @@
 //
 // 完全离线：只改当前文件图层的 exportSettings，不联网、不写本地磁盘。
 
-figma.showUI(__html__, { width: 520, height: 720, title: '图层整理与导出标记 v6.3' });
+const PLUGIN_VERSION = 'v6.4';
+
+figma.showUI(__html__, { width: 520, height: 720, title: '图层整理与导出标记 ' + PLUGIN_VERSION });
 
 // ---------------------------------------------------------------- 预设清单
 // 客户大屏（61 类）作为示例；换项目时用「粘贴清单」覆盖，或点「自动推断」。
@@ -275,7 +279,8 @@ function exportCsv() {
 // ---------------------------------------------------------------- 诊断
 function diagnose() {
   const list = roots();
-  const lines = ['当前 Page：' + figma.currentPage.name, '顶层节点 ' + list.length + ' 个：'];
+  const lines = ['插件版本 ' + PLUGIN_VERSION + '（菜单名是导入时的旧标签，以此为准）',
+                 '当前 Page：' + figma.currentPage.name, '顶层节点 ' + list.length + ' 个：'];
   list.forEach(function (r, i) {
     const cls = classify(r);
     let ne = 0, texts = 0;
@@ -306,7 +311,7 @@ function diagnose() {
 
 // ---------------------------------------------------------------- 主流程
 async function run(msg) {
-  const log = [];
+  const log = ['· 插件版本 ' + PLUGIN_VERSION];
   try { if (figma.currentPage.loadAsync) await figma.currentPage.loadAsync(); } catch (e) { /* old */ }
 
   const all = roots();

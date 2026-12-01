@@ -1,4 +1,4 @@
-# 图层整理与导出标记 v6.3（Figma 插件）
+# 图层整理与导出标记 v6.4（Figma 插件）
 
 配套技能：[figma-lanhu-export-marker](../SKILL.md)
 
@@ -8,7 +8,13 @@ Figma 桌面版 → `Plugins → Development → Import plugin from manifest…`
 
 `manifest.id` 与 v5 / v6 相同，**老用户不用重装**：重新 Import 一次本目录的 `manifest.json`，或重启 Figma 刷新插件列表即可。
 
-窗口标题带版本号，**不是 v6.3 就还在跑旧代码**。
+**Figma 插件菜单里显示的名字是第一次导入时缓存的标签，不会跟着 manifest 变**——别拿它判断版本。
+
+看插件面板的大标题，或点「诊断」看日志第一行：`插件版本 v6.4`。开发插件每次运行都会重读磁盘上的 `code.js`，标签旧不代表代码旧。
+
+## v6.4 相对 v6.3 的变化
+
+面板标题与诊断/整理日志都打出版本号，摆脱 Figma 菜单旧标签的误导。
 
 ## v6.3 相对 v6.2 的变化
 
