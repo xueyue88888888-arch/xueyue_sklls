@@ -209,4 +209,4 @@ P1/P2 里有风格类规则（缩进、大小写、行宽），如果你团队�
 
 ## 许可
 
-MIT，见仓库根目录 [LICENSE](../LICENSE)。
+MIT — 见本目录 [LICENSE](LICENSE)（仓库根还有一份 [LICENSE](../LICENSE)）。
